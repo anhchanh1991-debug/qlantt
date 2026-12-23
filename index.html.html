@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>QLANTT - Quản lý An ninh trật tự</title>
+
+  <!-- iOS PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="QLANTT">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0f172a">
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" href="">
+  <link id="manifest-link" rel="manifest" href="">
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            navy: {
+              800: '#1e3a8a',
+              900: '#0f172a',
+              950: '#020617'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- Chart.js for Dashboard Charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- SheetJS for Excel (.xlsx) Export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .safe-top { padding-top: env(safe-area-inset-top); }
+    .safe-bottom { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in { animation: fadeInUp 0.25s ease-out forwards; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] w-[92%] max-w-md pointer-events-none space-y-2"></div>
+
+  <!-- ==================== LOGIN SCREEN ==================== -->
+  <div id="login-screen" class="fixed inset-0 z-50 bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-6 sm:p-8 animate-fade-in">
+      <!-- App Emblem -->
+      <div class="text-center mb-6">
+        <div class="w-20 h-20 mx-auto rounded-2xl bg-gradient-to-br from-blue-900 to-blue-600 shadow-lg flex items-center justify-center mb-4 border-4 border-amber-400/80">
+          <i class="fa-solid fa-shield-halved text-4xl text-amber-300"></i>
+        </div>
+        <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">QLANTT</h1>
+        <p class="text-sm text-slate-500 mt-1">Hệ thống Quản lý An ninh trật tự cơ sở</p>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Họ tên cán bộ / Tên đăng nhập</label>
+          <div class="relative">
+            <i class="fa-solid fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="text" id="login-name" required value="Nguyễn Văn An" placeholder="Nhập họ tên cán bộ..."
+              class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Chọn vai trò đăng nhập</label>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="cursor-pointer">
+              <input type="radio" name="login-role" value="admin" checked class="peer sr-only">
+              <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-blue-700 peer-checked:bg-blue-50 text-center transition">
+                <i class="fa-solid fa-user-shield text-lg text-blue-800 mb-1 block"></i>
+                <div class="text-xs font-bold text-slate-800">Quản trị viên</div>
+                <div class="text-[10px] text-slate-500">Toàn quyền quản lý</div>
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="login-role" value="user" class="peer sr-only">
+              <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-blue-700 peer-checked:bg-blue-50 text-center transition">
+                <i class="fa-solid fa-user-tie text-lg text-slate-600 mb-1 block"></i>
+                <div class="text-xs font-bold text-slate-800">Cán bộ / TV</div>
+                <div class="text-[10px] text-slate-500">Xem, thêm, tìm kiếm</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <button type="submit" id="btn-login"
+          class="w-full py-3.5 rounded-xl bg-gradient-to-r from-blue-900 to-blue-700 hover:from-blue-800 hover:to-blue-600 text-white font-bold text-sm shadow-lg shadow-blue-900/30 active:scale-[0.98] transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-right-to-bracket"></i>
+          <span>Đăng nhập hệ thống</span>
+        </button>
+      </form>
+
+      <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+        <button type="button" onclick="openInstallModal()" class="text-blue-700 font-semibold flex items-center gap-1.5 hover:underline">
+          <i class="fa-brands fa-apple text-sm"></i>
+          <span>Cài lên iPhone</span>
+        </button>
+        <span id="auth-status-badge" class="flex items-center gap-1.5 text-emerald-600 font-medium">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Sẵn sàng
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APP SHELL ==================== -->
+  <div id="main-app" class="hidden flex-1 flex flex-col">
+    <!-- Sticky Top Header -->
+    <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-md safe-top">
+      <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-blue-800 border border-amber-400/60 flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-shield-halved text-amber-300 text-base"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="font-extrabold text-base leading-tight tracking-tight flex items-center gap-1.5">
+              <span>QLANTT</span>
+              <span id="header-role-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-400 text-slate-900">Admin</span>
+            </div>
+            <div id="header-user-name" class="text-[11px] text-slate-300 truncate">Nguyễn Văn An</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="openInstallModal()" title="Cài lên iPhone"
+            class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+            <i class="fa-brands fa-apple text-base"></i>
+          </button>
+          <button id="btn-users-admin" onclick="openUsersModal()" title="Quản lý phân quyền"
+            class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 transition">
+            <i class="fa-solid fa-users-gear text-sm"></i>
+          </button>
+          <button onclick="handleLogout()" title="Đăng xuất"
+            class="p-2.5 rounded-xl bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white transition">
+            <i class="fa-solid fa-arrow-right-from-bracket text-sm"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 pt-4 pb-24">
+
+      <!-- ============ TAB: TỔNG QUAN (DASHBOARD) ============ -->
+      <section id="tab-dashboard" class="space-y-4 animate-fade-in">
+        <!-- Global Quick Search -->
+        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80">
+          <div class="relative">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-blue-700"></i>
+            <input type="text" id="global-search-input" oninput="handleGlobalSearch(this.value)"
+              placeholder="Tìm kiếm nhanh vụ việc, tuần tra, CCCD, đối tượng..."
+              class="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition">
+            <button id="global-search-clear" onclick="clearGlobalSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+              <i class="fa-solid fa-circle-xmark"></i>
+            </button>
+          </div>
+          <div id="global-search-results" class="hidden mt-3 max-h-72 overflow-y-auto divide-y divide-slate-100"></div>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div onclick="switchTab('incidents')" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 cursor-pointer hover:border-blue-400 transition">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-500">Tổng vụ việc</span>
+              <span class="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center">
+                <i class="fa-solid fa-clipboard-list text-sm"></i>
+              </span>
+            </div>
+            <div id="kpi-incidents" class="text-2xl font-extrabold text-slate-900">0</div>
+            <div id="kpi-incidents-sub" class="text-[11px] text-amber-600 font-medium mt-1">0 đang xử lý</div>
+          </div>
+
+          <div onclick="switchTab('patrols')" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 cursor-pointer hover:border-emerald-400 transition">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-500">Đợt tuần tra</span>
+              <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                <i class="fa-solid fa-person-military-pointing text-sm"></i>
+              </span>
+            </div>
+            <div id="kpi-patrols" class="text-2xl font-extrabold text-slate-900">0</div>
+            <div id="kpi-patrols-sub" class="text-[11px] text-emerald-600 font-medium mt-1">0 lượt thành viên</div>
+          </div>
+
+          <div onclick="switchTab('residency')" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 cursor-pointer hover:border-indigo-400 transition">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-500">Hồ sơ cư trú</span>
+              <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center">
+                <i class="fa-solid fa-house-user text-sm"></i>
+              </span>
+            </div>
+            <div id="kpi-residency" class="text-2xl font-extrabold text-slate-900">0</div>
+            <div class="text-[11px] text-indigo-600 font-medium mt-1">4 loại đăng ký</div>
+          </div>
+
+          <div onclick="switchTab('subjects')" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 cursor-pointer hover:border-rose-400 transition">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-500">Đối tượng QL</span>
+              <span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-700 flex items-center justify-center">
+                <i class="fa-solid fa-user-lock text-sm"></i>
+              </span>
+            </div>
+            <div id="kpi-subjects" class="text-2xl font-extrabold text-slate-900">0</div>
+            <div class="text-[11px] text-rose-600 font-medium mt-1">Theo dõi trực tiếp</div>
+          </div>
+        </div>
+
+        <!-- Charts Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+            <h3 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
+              <i class="fa-solid fa-chart-pie text-blue-700"></i> Phân loại hồ sơ cư trú
+            </h3>
+            <div class="h-56 relative">
+              <canvas id="chart-residency"></canvas>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+            <h3 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
+              <i class="fa-solid fa-chart-column text-emerald-700"></i> Tình trạng vụ việc
+            </h3>
+            <div class="h-56 relative">
+              <canvas id="chart-incidents"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="bg-gradient-to-r from-blue-900 to-indigo-900 rounded-2xl p-4 text-white shadow-md">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-sm">Xuất báo cáo tổng hợp nhanh</h3>
+              <p class="text-xs text-blue-200 mt-0.5">Tải toàn bộ dữ liệu vụ việc, tuần tra, cư trú & đối tượng.</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="exportAllExcel()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                <i class="fa-solid fa-file-excel"></i> Excel
+              </button>
+              <button onclick="exportAllWord()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-white hover:bg-blue-50 text-blue-900 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                <i class="fa-solid fa-file-word"></i> Word
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ TAB: VỤ VIỆC (INCIDENTS) ============ -->
+      <section id="tab-incidents" class="hidden space-y-3 animate-fade-in">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-extrabold text-slate-900">Công việc & Vụ việc</h2>
+          <div class="flex items-center gap-2">
+            <button onclick="exportModuleExcel('incidents')" class="p-2.5 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold" title="Xuất Excel">
+              <i class="fa-solid fa-file-excel"></i>
+            </button>
+            <button onclick="exportModuleWord('incidents')" class="p-2.5 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-bold" title="Xuất Word">
+              <i class="fa-solid fa-file-word"></i>
+            </button>
+            <button onclick="openIncidentModal()" class="px-3.5 py-2.5 rounded-xl bg-blue-800 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
+              <i class="fa-solid fa-plus"></i> Thêm mới
+            </button>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80 flex flex-col sm:flex-row gap-2">
+          <input type="text" id="inc-search" oninput="renderIncidents()" placeholder="Tìm tên vụ việc, địa điểm, người báo..."
+            class="flex-1 px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+          <select id="inc-status-filter" onchange="renderIncidents()"
+            class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+            <option value="">Tất cả trạng thái</option>
+            <option value="Đang xử lý">Đang xử lý</option>
+            <option value="Đã giải quyết">Đã giải quyết</option>
+          </select>
+        </div>
+
+        <div id="incidents-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ============ TAB: TUẦN TRA (PATROLS) ============ -->
+      <section id="tab-patrols" class="hidden space-y-3 animate-fade-in">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-extrabold text-slate-900">Tuần tra & Thành viên</h2>
+          <div class="flex items-center gap-2">
+            <button onclick="exportModuleExcel('patrols')" class="p-2.5 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold" title="Xuất Excel">
+              <i class="fa-solid fa-file-excel"></i>
+            </button>
+            <button onclick="exportModuleWord('patrols')" class="p-2.5 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-bold" title="Xuất Word">
+              <i class="fa-solid fa-file-word"></i>
+            </button>
+            <button onclick="openPatrolModal()" class="px-3.5 py-2.5 rounded-xl bg-blue-800 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
+              <i class="fa-solid fa-plus"></i> Thêm ca
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80">
+          <input type="text" id="patrol-search" oninput="renderPatrols()" placeholder="Tìm tên ca tuần tra, ngày, thành viên..."
+            class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+        </div>
+
+        <div id="patrols-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ============ TAB: CƯ TRÚ (RESIDENCY) ============ -->
+      <section id="tab-residency" class="hidden space-y-3 animate-fade-in">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-extrabold text-slate-900">Quản lý cư trú</h2>
+          <div class="flex items-center gap-2">
+            <button onclick="exportModuleExcel('residency')" class="p-2.5 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold" title="Xuất Excel">
+              <i class="fa-solid fa-file-excel"></i>
+            </button>
+            <button onclick="exportModuleWord('residency')" class="p-2.5 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-bold" title="Xuất Word">
+              <i class="fa-solid fa-file-word"></i>
+            </button>
+            <button onclick="openResidencyModal()" class="px-3.5 py-2.5 rounded-xl bg-blue-800 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
+              <i class="fa-solid fa-plus"></i> Đăng ký
+            </button>
+          </div>
+        </div>
+
+        <!-- 4 Residency Sub-tabs -->
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          <button data-res-type="Thường trú" onclick="setResidencySubTab('Thường trú')"
+            class="res-subtab shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-800 text-white transition">Thường trú</button>
+          <button data-res-type="Tạm trú" onclick="setResidencySubTab('Tạm trú')"
+            class="res-subtab shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 transition">Tạm trú</button>
+          <button data-res-type="Lưu trú" onclick="setResidencySubTab('Lưu trú')"
+            class="res-subtab shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 transition">Lưu trú</button>
+          <button data-res-type="Khác" onclick="setResidencySubTab('Khác')"
+            class="res-subtab shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 transition">Đăng ký khác</button>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80">
+          <input type="text" id="res-search" oninput="renderResidency()" placeholder="Tìm họ tên, số CCCD, nơi ở hiện tại, SĐT..."
+            class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+        </div>
+
+        <div id="residency-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ============ TAB: ĐỐI TƯỢNG (SUBJECTS) ============ -->
+      <section id="tab-subjects" class="hidden space-y-3 animate-fade-in">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-extrabold text-slate-900">Quản lý đối tượng</h2>
+          <div class="flex items-center gap-2">
+            <button onclick="exportModuleExcel('subjects')" class="p-2.5 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold" title="Xuất Excel">
+              <i class="fa-solid fa-file-excel"></i>
+            </button>
+            <button onclick="exportModuleWord('subjects')" class="p-2.5 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-bold" title="Xuất Word">
+              <i class="fa-solid fa-file-word"></i>
+            </button>
+            <button onclick="openSubjectModal()" class="px-3.5 py-2.5 rounded-xl bg-blue-800 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
+              <i class="fa-solid fa-plus"></i> Thêm mới
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80 flex flex-col sm:flex-row gap-2">
+          <input type="text" id="subj-search" oninput="renderSubjects()" placeholder="Tìm họ tên, nơi đăng ký thường trú, SĐT..."
+            class="flex-1 px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+          <select id="subj-category-filter" onchange="renderSubjects()"
+            class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+            <option value="">Tất cả diện QL</option>
+            <option value="Tạm giam / tạm giữ">Tạm giam / tạm giữ</option>
+            <option value="Cải tạo không giam giữ">Cải tạo không giam giữ</option>
+            <option value="Án treo">Án treo</option>
+            <option value="Đối tượng cần chú ý">Đối tượng cần chú ý</option>
+            <option value="Khác">Khác</option>
+          </select>
+        </div>
+
+        <div id="subjects-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ============ TAB: BÁO CÁO (REPORTS) ============ -->
+      <section id="tab-reports" class="hidden space-y-4 animate-fade-in">
+        <h2 class="text-lg font-extrabold text-slate-900">Thống kê & Xuất báo cáo</h2>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-blue-900 text-white flex items-center justify-center"><i class="fa-solid fa-layer-group"></i></div>
+              <div>
+                <h3 class="font-bold text-sm text-slate-900">Báo cáo Tổng hợp</h3>
+                <p class="text-xs text-slate-500">Toàn bộ 4 phân hệ nghiệp vụ</p>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="exportAllExcel()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-1.5"><i class="fa-solid fa-file-excel"></i> Xuất Excel</button>
+              <button onclick="exportAllWord()" class="flex-1 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-600 text-white text-xs font-bold flex items-center justify-center gap-1.5"><i class="fa-solid fa-file-word"></i> Xuất Word</button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-800 flex items-center justify-center"><i class="fa-solid fa-clipboard-list"></i></div>
+              <div>
+                <h3 class="font-bold text-sm text-slate-900">Báo cáo Vụ việc</h3>
+                <p class="text-xs text-slate-500">Danh sách công việc & vụ việc</p>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="exportModuleExcel('incidents')" class="flex-1 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold"><i class="fa-solid fa-file-excel"></i> Excel</button>
+              <button onclick="exportModuleWord('incidents')" class="flex-1 py-2.5 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-bold"><i class="fa-solid fa-file-word"></i> Word</button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center"><i class="fa-solid fa-person-military-pointing"></i></div>
+              <div>
+                <h3 class="font-bold text-sm text-slate-900">Báo cáo Tuần tra</h3>
+                <p class="text-xs text-slate-500">Các đợt tuần tra & thành viên</p>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="exportModuleExcel('patrols')" class="flex-1 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold"><i class="fa-solid fa-file-excel"></i> Excel</button>
+              <button onclick="exportModuleWord('patrols')" class="flex-1 py-2.5 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-bold"><i class="fa-solid fa-file-word"></i> Word</button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-800 flex items-center justify-center"><i class="fa-solid fa-house-user"></i></div>
+              <div>
+                <h3 class="font-bold text-sm text-slate-900">Báo cáo Cư trú</h3>
+                <p class="text-xs text-slate-500">Thường trú, tạm trú, lưu trú, khác</p>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="exportModuleExcel('residency')" class="flex-1 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold"><i class="fa-solid fa-file-excel"></i> Excel</button>
+              <button onclick="exportModuleWord('residency')" class="flex-1 py-2.5 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-bold"><i class="fa-solid fa-file-word"></i> Word</button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-800 flex items-center justify-center"><i class="fa-solid fa-user-lock"></i></div>
+              <div>
+                <h3 class="font-bold text-sm text-slate-900">Báo cáo Đối tượng</h3>
+                <p class="text-xs text-slate-500">Danh sách diện quản lý</p>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="exportModuleExcel('subjects')" class="flex-1 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold"><i class="fa-solid fa-file-excel"></i> Excel</button>
+              <button onclick="exportModuleWord('subjects')" class="flex-1 py-2.5 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-bold"><i class="fa-solid fa-file-word"></i> Word</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation Bar (iPhone-friendly) -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-lg safe-bottom">
+      <div class="max-w-6xl mx-auto grid grid-cols-6 h-16">
+        <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn flex flex-col items-center justify-center gap-1 text-blue-800">
+          <i class="fa-solid fa-chart-line text-lg"></i>
+          <span class="text-[10px] font-bold">Tổng quan</span>
+        </button>
+        <button data-tab="incidents" onclick="switchTab('incidents')" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400">
+          <i class="fa-solid fa-clipboard-list text-lg"></i>
+          <span class="text-[10px] font-semibold">Vụ việc</span>
+        </button>
+        <button data-tab="patrols" onclick="switchTab('patrols')" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400">
+          <i class="fa-solid fa-person-military-pointing text-lg"></i>
+          <span class="text-[10px] font-semibold">Tuần tra</span>
+        </button>
+        <button data-tab="residency" onclick="switchTab('residency')" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400">
+          <i class="fa-solid fa-house-user text-lg"></i>
+          <span class="text-[10px] font-semibold">Cư trú</span>
+        </button>
+        <button data-tab="subjects" onclick="switchTab('subjects')" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400">
+          <i class="fa-solid fa-user-lock text-lg"></i>
+          <span class="text-[10px] font-semibold">Đối tượng</span>
+        </button>
+        <button data-tab="reports" onclick="switchTab('reports')" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400">
+          <i class="fa-solid fa-file-export text-lg"></i>
+          <span class="text-[10px] font-semibold">Báo cáo</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Generic Form Modal Container -->
+  <div id="form-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[90vh] flex flex-col animate-fade-in">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+        <h3 id="form-modal-title" class="font-extrabold text-base text-slate-900">Biểu mẫu</h3>
+        <button onclick="closeFormModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="form-modal-body" class="p-5 overflow-y-auto flex-1"></div>
+    </div>
+  </div>
+
+  <!-- Confirm Delete Modal -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-[60] bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl text-center animate-fade-in">
+      <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-3">
+        <i class="fa-solid fa-trash-can text-xl"></i>
+      </div>
+      <h3 class="font-extrabold text-base text-slate-900">Xác nhận xóa hồ sơ?</h3>
+      <p id="confirm-modal-text" class="text-xs text-slate-500 mt-1 mb-5">Thao tác này không thể hoàn tác.</p>
+      <div class="flex gap-2.5">
+        <button onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">Hủy</button>
+        <button id="confirm-modal-yes" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold">Xóa ngay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Install on iPhone Guide Modal -->
+  <div id="install-modal" class="hidden fixed inset-0 z-[70] bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl animate-fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-extrabold text-base text-slate-900 flex items-center gap-2">
+          <i class="fa-brands fa-apple text-xl"></i> Cài đặt lên iPhone
+        </h3>
+        <button onclick="closeInstallModal()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-600">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <ol class="space-y-3 text-sm text-slate-700">
+        <li class="flex items-start gap-3">
+          <span class="w-6 h-6 rounded-full bg-blue-100 text-blue-800 font-bold text-xs flex items-center justify-center shrink-0">1</span>
+          <span>Mở ứng dụng <strong>QLANTT</strong> bằng trình duyệt <strong>Safari</strong> trên iPhone.</span>
+        </li>
+        <li class="flex items-start gap-3">
+          <span class="w-6 h-6 rounded-full bg-blue-100 text-blue-800 font-bold text-xs flex items-center justify-center shrink-0">2</span>
+          <span>Chạm vào nút <strong>Chia sẻ</strong> <i class="fa-solid fa-arrow-up-from-bracket text-blue-600 mx-1"></i> ở thanh dưới cùng.</span>
+        </li>
+        <li class="flex items-start gap-3">
+          <span class="w-6 h-6 rounded-full bg-blue-100 text-blue-800 font-bold text-xs flex items-center justify-center shrink-0">3</span>
+          <span>Chọn <strong>Thêm vào MH chính</strong> (Add to Home Screen) <i class="fa-regular fa-square-plus text-slate-700 mx-1"></i>.</span>
+        </li>
+        <li class="flex items-start gap-3">
+          <span class="w-6 h-6 rounded-full bg-blue-100 text-blue-800 font-bold text-xs flex items-center justify-center shrink-0">4</span>
+          <span>Nhấn <strong>Thêm</strong> ở góc phải trên cùng để sử dụng như app gốc.</span>
+        </li>
+      </ol>
+      <button onclick="closeInstallModal()" class="w-full mt-5 py-3 rounded-xl bg-blue-900 text-white text-sm font-bold">Đã hiểu</button>
+    </div>
+  </div>
+
+  <!-- Admin User/Role Management Modal -->
+  <div id="users-modal" class="hidden fixed inset-0 z-[60] bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl max-h-[85vh] flex flex-col animate-fade-in">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="font-extrabold text-base text-slate-900 flex items-center gap-2">
+          <i class="fa-solid fa-users-gear text-blue-800"></i> Phân quyền người dùng
+        </h3>
+        <button onclick="closeUsersModal()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-600">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="users-modal-list" class="py-3 space-y-2 overflow-y-auto flex-1"></div>
+      <form onsubmit="addAppUser(event)" class="pt-3 border-t border-slate-100 flex gap-2">
+        <input id="new-user-name" required placeholder="Tên cán bộ mới..." class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+        <select id="new-user-role" class="px-2 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
+          <option value="user">Cán bộ</option>
+          <option value="admin">Admin</option>
+        </select>
+        <button type="submit" class="px-3 py-2 bg-blue-800 text-white rounded-xl text-xs font-bold">Thêm</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== FIREBASE & APP LOGIC ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // -------------------- PWA MANIFEST & ICON GENERATION --------------------
+    (function setupPWA() {
+      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+        <rect width="192" height="192" rx="40" fill="#0f172a"/>
+        <path d="M96 28L150 50v42c0 38-24 62-54 74-30-12-54-36-54-74V50l54-22z" fill="#1d4ed8" stroke="#fbbf24" stroke-width="8"/>
+        <polygon points="96,62 104,84 127,84 108,97 115,119 96,106 77,119 84,97 65,84 88,84" fill="#fde047"/>
+      </svg>`;
+      const iconUrl = "data:image/svg+xml;base64," + btoa(svgIcon);
+      document.getElementById('apple-touch-icon-link').href = iconUrl;
+
+      const manifest = {
+        name: "QLANTT - Quản lý An ninh trật tự",
+        short_name: "QLANTT",
+        start_url: ".",
+        display: "standalone",
+        background_color: "#0f172a",
+        theme_color: "#0f172a",
+        icons: [{ src: iconUrl, sizes: "192x192", type: "image/svg+xml" }]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+      document.getElementById('manifest-link').href = URL.createObjectURL(blob);
+    })();
+
+    // -------------------- GLOBAL STATE --------------------
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'qlantt-default';
+    let db = null, auth = null, currentAuthUser = null, isCloudMode = false;
+
+    const state = {
+      currentUser: null, // { name, role: 'admin' | 'user' }
+      activeTab: 'dashboard',
+      residencySubTab: 'Thường trú',
+      incidents: [],
+      patrols: [],
+      residency: [],
+      subjects: [],
+      appUsers: [],
+      charts: { residency: null, incidents: null },
+      patrolDraftMembers: []
+    };
+
+    // Sample Data for initial launch if empty
+    const SAMPLE_INCIDENTS = [
+      { date: '2026-12-20', title: 'Mâu thuẫn gây mất ANTT khu phố 3', location: 'Số 45 đường Nguyễn Ái Quốc', reporter: 'Trần Minh Tuấn', phone: '0912345678', resolution: 'Tổ tuần tra đã có mặt hòa giải, lập biên bản nhắc nhở', status: 'Đã giải quyết' },
+      { date: '2026-12-21', title: 'Mất trộm xe máy trước tiệm tạp hóa', location: 'Hẻm 12, Tổ 4, Khu phố 1', reporter: 'Lê Thị Hoa', phone: '0987654321', resolution: 'Đang trích xuất camera và phối hợp công an phường điều tra', status: 'Đang xử lý' }
+    ];
+    const SAMPLE_PATROLS = [
+      { name: 'Tuần tra đêm Khép kín khu phố 1-2', date: '2026-12-20', members: ['Nguyễn Văn An', 'Phạm Quốc Bảo', 'Lê Hoàng Nam'] },
+      { name: 'Tuần tra phòng chống trộm cắp chợ sáng', date: '2026-12-21', members: ['Trần Văn Dũng', 'Võ Thị Mai', 'Đỗ Minh Quân'] }
+    ];
+    const SAMPLE_RESIDENCY = [
+      { type: 'Thường trú', fullName: 'Nguyễn Minh Khang', dob: '1992-05-14', cccd: '075092001234', regDate: '2020-03-10', address: '12/4 Tổ 2, KP1, Phú Hòa', duration: 'Lâu dài', phone: '0903112233' },
+      { type: 'Tạm trú', fullName: 'Phạm Thị Lan Anh', dob: '1998-09-22', cccd: '068198004567', regDate: '2026-01-15', address: 'Phòng trọ số 8, đường số 5', duration: '15/01/2026 - 15/01/2027', phone: '0938445566' },
+      { type: 'Lưu trú', fullName: 'Hoàng Văn Đức', dob: '1985-11-03', cccd: '040085009876', regDate: '2026-12-19', address: 'Nhà nghỉ Hòa Bình, P.204', duration: '19/12/2026 - 23/12/2026', phone: '0977889900' },
+      { type: 'Khác', fullName: 'Đặng Quốc Huy', dob: '2001-02-18', cccd: '075201003344', regDate: '2026-12-01', address: '88 đường Đồng Khởi', duration: 'Khai báo tạm vắng 30 ngày', phone: '0944223311' }
+    ];
+    const SAMPLE_SUBJECTS = [
+      { fullName: 'Trần Văn Hùng', dob: '1989-07-11', permanentAddress: 'Tổ 6, KP3, Phú Hòa', phone: '0918776655', category: 'Án treo' },
+      { fullName: 'Lý Thành Long', dob: '1995-04-25', permanentAddress: 'Tổ 1, KP2, Phú Hòa', phone: '0966554433', category: 'Đối tượng cần chú ý' }
+    ];
+    const SAMPLE_USERS = [
+      { name: 'Nguyễn Văn An', role: 'admin' },
+      { name: 'Phạm Quốc Bảo', role: 'user' }
+    ];
+
+    // -------------------- FIREBASE INIT --------------------
+    async function initFirebase() {
+      try {
+        if (typeof __firebase_config === 'undefined') {
+          loadDemoLocalData();
+          return;
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        // Rule 3: Auth BEFORE queries
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        currentAuthUser = auth.currentUser;
+        isCloudMode = true;
+
+        await seedIfEmpty();
+        subscribeCollections();
+      } catch (err) {
+        console.warn("Firebase fallback to local memory:", err);
+        document.getElementById('auth-status-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span> Chế độ nội bộ`;
+        loadDemoLocalData();
+      }
+    }
+
+    function loadDemoLocalData() {
+      const uid = () => 'loc_' + Math.random().toString(36).slice(2, 9);
+      state.incidents = SAMPLE_INCIDENTS.map(i => ({ id: uid(), ...i }));
+      state.patrols = SAMPLE_PATROLS.map(i => ({ id: uid(), ...i }));
+      state.residency = SAMPLE_RESIDENCY.map(i => ({ id: uid(), ...i }));
+      state.subjects = SAMPLE_SUBJECTS.map(i => ({ id: uid(), ...i }));
+      state.appUsers = SAMPLE_USERS.map(i => ({ id: uid(), ...i }));
+      refreshUI();
+    }
+
+    function getCol(name) {
+      return collection(db, 'artifacts', appId, 'public', 'data', name);
+    }
+
+    async function seedIfEmpty() {
+      if (!currentAuthUser) return;
+      const checks = [
+        ['incidents', SAMPLE_INCIDENTS],
+        ['patrols', SAMPLE_PATROLS],
+        ['residency', SAMPLE_RESIDENCY],
+        ['subjects', SAMPLE_SUBJECTS],
+        ['appUsers', SAMPLE_USERS]
+      ];
+      for (const [colName, samples] of checks) {
+        const snap = await getDocs(getCol(colName));
+        if (snap.empty) {
+          for (const item of samples) {
+            await addDoc(getCol(colName), { ...item, createdAt: Date.now() });
+          }
+        }
+      }
+    }
+
+    function subscribeCollections() {
+      if (!currentAuthUser) return;
+      const map = [
+        ['incidents', 'incidents'],
+        ['patrols', 'patrols'],
+        ['residency', 'residency'],
+        ['subjects', 'subjects'],
+        ['appUsers', 'appUsers']
+      ];
+      map.forEach(([colName, key]) => {
+        onSnapshot(getCol(colName), (snapshot) => {
+          state[key] = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+          refreshUI();
+        }, (err) => console.error(`Snapshot error (${colName}):`, err));
+      });
+    }
+
+    async function saveRecord(colName, data, id = null) {
+      if (isCloudMode && currentAuthUser) {
+        if (id) {
+          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', colName, id), data);
+        } else {
+          await addDoc(getCol(colName), { ...data, createdAt: Date.now() });
+        }
+      } else {
+        if (id) {
+          const idx = state[colName].findIndex(x => x.id === id);
+          if (idx > -1) state[colName][idx] = { ...state[colName][idx], ...data };
+        } else {
+          state[colName].unshift({ id: 'loc_' + Date.now(), ...data });
+        }
+        refreshUI();
+      }
+    }
+
+    async function removeRecord(colName, id) {
+      if (isCloudMode && currentAuthUser) {
+        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', colName, id));
+      } else {
+        state[colName] = state[colName].filter(x => x.id !== id);
+        refreshUI();
+      }
+    }
+
+    // -------------------- UTILITIES --------------------
+    function esc(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+    function isAdmin() { return state.currentUser?.role === 'admin'; }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-blue-700' : 'bg-emerald-600';
+      const el = document.createElement('div');
+      el.className = `${colors} text-white px-4 py-3 rounded-2xl shadow-lg text-xs font-bold flex items-center gap-2 pointer-events-auto animate-fade-in`;
+      el.innerHTML = `<i class="fa-solid ${type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-check'}"></i><span>${esc(msg)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2600);
+    }
+
+    function openFormModal(title, html) {
+      document.getElementById('form-modal-title').textContent = title;
+      document.getElementById('form-modal-body').innerHTML = html;
+      document.getElementById('form-modal').classList.remove('hidden');
+    }
+    window.closeFormModal = () => document.getElementById('form-modal').classList.add('hidden');
+    window.openInstallModal = () => document.getElementById('install-modal').classList.remove('hidden');
+    window.closeInstallModal = () => document.getElementById('install-modal').classList.add('hidden');
+    window.closeConfirmModal = () => document.getElementById('confirm-modal').classList.add('hidden');
+
+    function confirmDelete(colName, id, label) {
+      if (!isAdmin()) {
+        showToast('Chỉ Quản trị viên mới có quyền xóa hồ sơ.', 'error');
+        return;
+      }
+      document.getElementById('confirm-modal-text').textContent = `Bạn có chắc muốn xóa "${label}"?`;
+      document.getElementById('confirm-modal-yes').onclick = async () => {
+        await removeRecord(colName, id);
+        closeConfirmModal();
+        showToast('Đã xóa hồ sơ thành công.');
+      };
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+    window.confirmDelete = confirmDelete;
+
+    // -------------------- AUTH & NAVIGATION --------------------
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('login-name').value.trim() || 'Cán bộ QLANTT';
+      const role = document.querySelector('input[name="login-role"]:checked').value;
+      state.currentUser = { name, role };
+      document.getElementById('header-user-name').textContent = name;
+      const badge = document.getElementById('header-role-badge');
+      badge.textContent = role === 'admin' ? 'Admin' : 'Cán bộ';
+      badge.className = role === 'admin'
+        ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-400 text-slate-900'
+        : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-400/30 text-blue-100';
+      document.getElementById('btn-users-admin').classList.toggle('hidden', role !== 'admin');
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('main-app').classList.remove('hidden');
+      refreshUI();
+      showToast(`Chào mừng ${name}!`);
+    });
+
+    window.handleLogout = () => {
+      state.currentUser = null;
+      document.getElementById('main-app').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+    };
+
+    window.switchTab = (tab) => {
+      state.activeTab = tab;
+      ['dashboard','incidents','patrols','residency','subjects','reports'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = `nav-btn flex flex-col items-center justify-center gap-1 transition ${active ? 'text-blue-800 font-bold' : 'text-slate-400 font-semibold'}`;
+      });
+      if (tab === 'dashboard') updateCharts();
+    };
+
+    // -------------------- USER/ROLE MANAGEMENT (ADMIN) --------------------
+    window.openUsersModal = () => {
+      renderUsersModalList();
+      document.getElementById('users-modal').classList.remove('hidden');
+    };
+    window.closeUsersModal = () => document.getElementById('users-modal').classList.add('hidden');
+    function renderUsersModalList() {
+      const list = document.getElementById('users-modal-list');
+      list.innerHTML = state.appUsers.map(u => `
+        <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100">
+          <div>
+            <div class="text-sm font-bold text-slate-800">${esc(u.name)}</div>
+            <div class="text-[11px] font-semibold ${u.role === 'admin' ? 'text-amber-600' : 'text-blue-600'}">${u.role === 'admin' ? 'Quản trị viên (Toàn quyền)' : 'Cán bộ / Thành viên'}</div>
+          </div>
+          <button onclick="confirmDelete('appUsers','${u.id}','${esc(u.name)}')" class="p-2 text-rose-500 hover:bg-rose-50 rounded-lg"><i class="fa-solid fa-trash-can text-xs"></i></button>
+        </div>
+      `).join('') || '<p class="text-xs text-center text-slate-400 py-4">Chưa có tài khoản.</p>';
+    }
+    window.addAppUser = async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('new-user-name').value.trim();
+      const role = document.getElementById('new-user-role').value;
+      if (!name) return;
+      await saveRecord('appUsers', { name, role });
+      document.getElementById('new-user-name').value = '';
+      renderUsersModalList();
+      showToast('Đã thêm cán bộ.');
+    };
+
+    // -------------------- DASHBOARD & GLOBAL SEARCH --------------------
+    function refreshUI() {
+      // KPIs
+      document.getElementById('kpi-incidents').textContent = state.incidents.length;
+      const pending = state.incidents.filter(i => i.status === 'Đang xử lý').length;
+      document.getElementById('kpi-incidents-sub').textContent = `${pending} đang xử lý`;
+
+      document.getElementById('kpi-patrols').textContent = state.patrols.length;
+      const totalMem = state.patrols.reduce((s, p) => s + (Array.isArray(p.members) ? p.members.length : 0), 0);
+      document.getElementById('kpi-patrols-sub').textContent = `${totalMem} lượt thành viên`;
+
+      document.getElementById('kpi-residency').textContent = state.residency.length;
+      document.getElementById('kpi-subjects').textContent = state.subjects.length;
+
+      renderIncidents();
+      renderPatrols();
+      renderResidency();
+      renderSubjects();
+      updateCharts();
+    }
+
+    function updateCharts() {
+      const resCanvas = document.getElementById('chart-residency');
+      const incCanvas = document.getElementById('chart-incidents');
+      if (!resCanvas || !incCanvas || typeof Chart === 'undefined') return;
+
+      const resCounts = ['Thường trú','Tạm trú','Lưu trú','Khác'].map(t => state.residency.filter(r => r.type === t).length);
+      if (state.charts.residency) state.charts.residency.destroy();
+      state.charts.residency = new Chart(resCanvas, {
+        type: 'doughnut',
+        data: {
+          labels: ['Thường trú', 'Tạm trú', 'Lưu trú', 'Khác'],
+          datasets: [{ data: resCounts, backgroundColor: ['#1e3a8a', '#2563eb', '#6366f1', '#94a3b8'], borderWidth: 0 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } } }
+      });
+
+      const resolved = state.incidents.filter(i => i.status === 'Đã giải quyết').length;
+      const processing = state.incidents.filter(i => i.status === 'Đang xử lý').length;
+      if (state.charts.incidents) state.charts.incidents.destroy();
+      state.charts.incidents = new Chart(incCanvas, {
+        type: 'bar',
+        data: {
+          labels: ['Đang xử lý', 'Đã giải quyết'],
+          datasets: [{ label: 'Số vụ việc', data: [processing, resolved], backgroundColor: ['#f59e0b', '#10b981'], borderRadius: 10 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+      });
+    }
+
+    window.handleGlobalSearch = (q) => {
+      const box = document.getElementById('global-search-results');
+      const clearBtn = document.getElementById('global-search-clear');
+      const term = q.trim().toLowerCase();
+      clearBtn.classList.toggle('hidden', !term);
+      if (!term) { box.classList.add('hidden'); return; }
+
+      const hits = [];
+      state.incidents.forEach(i => {
+        if ([i.title, i.location, i.reporter, i.phone].join(' ').toLowerCase().includes(term))
+          hits.push({ tab: 'incidents', badge: 'Vụ việc', title: i.title, sub: `${i.date} • ${i.location}` });
+      });
+      state.patrols.forEach(p => {
+        if ([p.name, p.date, ...(p.members||[])].join(' ').toLowerCase().includes(term))
+          hits.push({ tab: 'patrols', badge: 'Tuần tra', title: p.name, sub: `${p.date} • ${(p.members||[]).length} TV` });
+      });
+      state.residency.forEach(r => {
+        if ([r.fullName, r.cccd, r.address, r.phone, r.type].join(' ').toLowerCase().includes(term))
+          hits.push({ tab: 'residency', badge: r.type, title: r.fullName, sub: `CCCD: ${r.cccd} • ${r.address}` });
+      });
+      state.subjects.forEach(s => {
+        if ([s.fullName, s.permanentAddress, s.phone, s.category].join(' ').toLowerCase().includes(term))
+          hits.push({ tab: 'subjects', badge: 'Đối tượng', title: s.fullName, sub: `${s.category} • ${s.permanentAddress}` });
+      });
+
+      box.classList.remove('hidden');
+      box.innerHTML = hits.length
+        ? hits.slice(0, 12).map(h => `
+          <div onclick="switchTab('${h.tab}')" class="py-2.5 px-1 flex items-center justify-between gap-2 cursor-pointer hover:bg-slate-50 rounded-lg">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-slate-800 truncate">${esc(h.title)}</div>
+              <div class="text-[11px] text-slate-500 truncate">${esc(h.sub)}</div>
+            </div>
+            <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">${esc(h.badge)}</span>
+          </div>`).join('')
+        : '<div class="py-4 text-center text-xs text-slate-400">Không tìm thấy kết quả phù hợp.</div>';
+    };
+    window.clearGlobalSearch = () => {
+      document.getElementById('global-search-input').value = '';
+      handleGlobalSearch('');
+    };
+
+    // -------------------- INCIDENTS MODULE --------------------
+    function renderIncidents() {
+      const q = (document.getElementById('inc-search')?.value || '').toLowerCase();
+      const st = document.getElementById('inc-status-filter')?.value || '';
+      const filtered = state.incidents.filter(i =>
+        (!st || i.status === st) &&
+        [i.title, i.location, i.reporter, i.phone, i.resolution].join(' ').toLowerCase().includes(q)
+      );
+      document.getElementById('incidents-list').innerHTML = filtered.map(i => `
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${i.status === 'Đã giải quyết' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${esc(i.status)}</span>
+              <span class="text-[11px] text-slate-400 ml-1.5"><i class="fa-regular fa-calendar mr-1"></i>${esc(i.date)}</span>
+              <h4 class="font-bold text-sm text-slate-900 mt-1.5">${esc(i.title)}</h4>
+            </div>
+            <div class="flex gap-1 shrink-0">
+              <button onclick="openIncidentModal('${i.id}')" class="p-2 rounded-lg text-blue-700 hover:bg-blue-50"><i class="fa-solid fa-pen-to-square text-xs"></i></button>
+              <button onclick="confirmDelete('incidents','${i.id}','${esc(i.title)}')" class="p-2 rounded-lg text-rose-600 hover:bg-rose-50"><i class="fa-solid fa-trash-can text-xs"></i></button>
+            </div>
+          </div>
+          <div class="mt-2.5 space-y-1 text-xs text-slate-600">
+            <div><i class="fa-solid fa-location-dot w-4 text-slate-400"></i> ${esc(i.location)}</div>
+            <div><i class="fa-solid fa-user w-4 text-slate-400"></i> Người báo: <strong>${esc(i.reporter)}</strong> ${i.phone ? `• <a href="tel:${esc(i.phone)}" class="text-blue-700 font-semibold">${esc(i.phone)}</a>` : ''}</div>
+            <div class="bg-slate-50 rounded-xl p-2 mt-1.5 text-[11px]"><strong>Giải quyết:</strong> ${esc(i.resolution || 'Chưa cập nhật')}</div>
+          </div>
+        </div>
+      `).join('') || '<div class="bg-white rounded-2xl p-8 text-center text-xs text-slate-400">Chưa có vụ việc nào.</div>';
+    }
+
+    window.openIncidentModal = (id = null) => {
+      const item = id ? state.incidents.find(x => x.id === id) : {};
+      openFormModal(id ? 'Cập nhật vụ việc' : 'Thêm vụ việc mới', `
+        <form onsubmit="submitIncident(event,'${id||''}')" class="space-y-3 text-sm">
+          <div><label class="text-xs font-bold text-slate-600">Ngày tháng *</label><input name="date" type="date" required value="${esc(item?.date || new Date().toISOString().slice(0,10))}" class="w-full mt-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl"></div>
+          <div><label class="text-xs font-bold text-slate-600">Tên vụ việc *</label><input name="title" required value="${esc(item?.title||'')}" placeholder="VD: Gây rối trật tự..." class="w-full mt-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl"></div>
+          <div><label class="text-xs font-bold text-slate-600">Nơi xảy ra vụ việc *</label><input name="location" required value="${esc(item?.location||'')}" placeholder="Địa chỉ cụ thể..." class="w-full mt-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl"></div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div><label class="text-xs font-bold text-slate-600">Người báo</label><input name="reporter" value="${esc(item?.reporter||'')}" class="w-full mt-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl"></div>
+            <div><label class="text-xs font-bold text-slate-600">SĐT liên hệ</label><input name="phone" type="tel" value="${esc(item?.phone||'')}" class="w-full mt-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl"></div>
+          </div>
+          <div><label class="text-xs font-bold text-slate-600">Phương pháp giải quyết</label><textarea name="resolution" rows="3" class="w-full mt-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl">${esc(item?.resolution||'')}</textarea></div>
+          <div><label class="text-xs font-bold text-slate-600">Trạng thái</label>
+            <select name="status" class="w-full mt-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl">
+              <option value="Đang xử lý" ${item?.status === 'Đang xử lý' ? 'selected' : ''}>Đang xử lý</option>
+              <option value="Đã giải quyết" ${item?.status === 'Đã giải quyết' ? 'selected' : ''}>Đã giải quyết</option>
+            </select>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-blue-800 hover:bg-blue-700 text-white font-bold shadow-sm">Lưu hồ sơ vụ việc</button>
+        </form>
+      `);
+    };
+    window.submitIncident = async (e, id) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      await saveRecord('incidents', Object.fromEntries(fd.entries()), id || null);
+      closeFormModal();
+      showToast(id ? 'Đã cập nhật vụ việc.' : 'Đã thêm vụ việc mới.');
+    };
+
+    // -------------------- PATROLS MODULE --------------------
+    function renderPatrols() {
+      const q = (document.getElementById('patrol-search')?.value || '').toLowerCase();
+      const filtered = state.patrols.filter(p =>
+        [p.name, p.date, ...(p.members || [])].join(' ').toLowerCase().includes(q)
+      );
+      document.getElementById('patrols-list').innerHTML = filtered.map(p => `
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full"><i class="fa-regular fa-calendar mr-1"></i>${esc(p.date)}</span>
+              <h4 class="font-bold text-sm text-slate-900 mt-1.5">${esc(p.name)}</h4>
+            </div>
+            <div class="flex gap-1 shrink-0">
+              <button onclick="openPatrolModal('${p.id}')" class="p-2 rounded-lg text-blue-700 hover:bg-blue-50"><i class="fa-solid fa-pen-to-square text-xs"></i></button>
+              <button onclick="confirmDelete('patrols','${p.id}','${esc(p.name)}')" class="p-2 rounded-lg text-rose-600 hover:bg-rose-50"><i class="fa-solid fa-trash-can text-xs"></i></button>
+            </div>
+          </div>
+          <div class="mt-3 flex flex-wrap gap-1.5">
+            ${(p.members || []).map(m => `<span class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-700"><i class="fa-solid fa-user-shield text-[10px] text-blue-700 mr-1"></i>${esc(m)}</span>`).join('')}
+          </div>
+        </div>
+      `).join('') || '<div class="bg-white rounded-2xl p-8 text-center text-xs text-slate-400">Chưa có ca tuần tra nào.</div>';
+    }
+
+    window.openPatrolModal = (id = null) => {
+      const item = id ? state.patrols.find(x => x.id === id) : {};
+      state.patrolDraftMembers = Array.isArray(item?.members) ? [...item.members] : [];
+      openFormModal(id ? 'Cập nhật ca tuần tra' : 'Thêm ca tuần tra mới', `
+        <form onsubmit="submitPatrol(event,'${id||''}')" class="space-y-3 text-sm">
+          <div><label class="text-xs font-bold text-slate-600">Tên ca / đợt tuần tra *</label><input name="name" required value="${esc(item?.name||'')}" placeholder="VD: Tuần tra đêm Khu phố 1" class="w-full mt-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl"></div>
+          <div><label class="text-xs font-bold text-slate-600">Ngày tháng tuần tra *</label><input name="date" type="date" required value="${esc(item?.date || new Date().toISOString().slice(0,10))}" class="w-full mt-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl"></div>
+          <div>
+            <label class="text-xs font-bold text-slate-600">Danh sách thành viên</label>
+            <div class="flex gap-2 mt-1">
+              <input id="draft-member-input" placeholder="Nhập tên thành viên..." class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
+              <button type="button" onclick="addDraftMember()" class="px-3 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold">Thêm</button>
+            </div>
+            <div id="draft-members-list" class="flex flex-wrap gap-1.5 mt-2"></div>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-blue-800 hover:bg-blue-700 text-white font-bold">Lưu ca tuần tra</button>
+        </form>
+      `);
+      renderDraftMembers();
+    };
+    window.addDraftMember = () => {
+      const inp = document.getElementById('draft-member-input');
+      const v = inp.value.trim();
+      if (!v) return;
+      state.patrolDraftMembers.push(v);
+      inp.value = '';
+      renderDraftMembers();
+    };
+    window.removeDraftMember = (idx) => {
+      state.patrolDraftMembers.splice(idx, 1);
+      renderDraftMembers();
+    };
+    function renderDraftMembers() {
+      const el = document.getElementById('draft-members-list');
+      if (!el) return;
+      el.innerHTML = state.patrolDraftMembers.map((m, i) => `
+        <span class="inline-flex items-center gap-1.5 text-xs bg-blue-50 text-blue-800 px-2.5 py-1 rounded-full font-medium">
+          ${esc(m)} <button type="button" onclick="removeDraftMember(${i})" class="text-rose-500 font-bold">&times;</button>
+        </span>`).join('');
+    }
+    window.submitPatrol = async (e, id) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      await saveRecord('patrols', {
+        name: fd.get('name'),
+        date: fd.get('date'),
+        members: [...state.patrolDraftMembers]
+      }, id || null);
+      closeFormModal();
+      showToast('Đã lưu ca tuần tra.');
+    };
+
+    // -------------------- RESIDENCY MODULE --------------------
+    window.setResidencySubTab = (type) => {
+      state.residencySubTab = type;
+      document.querySelectorAll('.res-subtab').forEach(btn => {
+        const active = btn.dataset.resType === type;
+        btn.className = active
+          ? 'res-subtab shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-800 text-white transition'
+          : 'res-subtab shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 transition';
+      });
+      renderResidency();
+    };
+
+    function renderResidency() {
+      const q = (document.getElementById('res-search')?.value || '').toLowerCase();
+      const filtered = state.residency.filter(r =>
+        r.type === state.residencySubTab &&
+        [r.fullName, r.cccd, r.address, r.phone, r.duration].join(' ').toLowerCase().includes(q)
+      );
+      document.getElementById('residency-list').innerHTML = filtered.map(r => `
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">${esc(r.type)}</span>
+              <h4 class="font-bold text-sm text-slate-900 mt-1">${esc(r.fullName)}</h4>
+              <div class="text-[11px] text-slate-500">NS: ${esc(r.dob)} • CCCD: <strong class="text-slate-700">${esc(r.cccd)}</strong></div>
+            </div>
+            <div class="flex gap-1 shrink-0">
+              <button onclick="openResidencyModal('${r.id}')" class="p-2 rounded-lg text-blue-700 hover:bg-blue-50"><i class="fa-solid fa-pen-to-square text-xs"></i></button>
+              <button onclick="confirmDelete('residency','${r.id}','${esc(r.fullName)}')" class="p-2 rounded-lg text-rose-600 hover:bg-rose-50"><i class="fa-solid fa-trash-can text-xs"></i></button>
+            </div>
+          </div>
+          <div class="mt-2.5 space-y-1 text-xs text-slate-600">
+            <div><i class="fa-solid fa-location-dot w-4 text-slate-400"></i> ${esc(r.address)}</div>
+            <div><i class="fa-regular fa-clock w-4 text-slate-400"></i> Ngày ĐK: ${esc(r.regDate)} • Thời hạn: <strong>${esc(r.duration)}</strong></div>
+            ${r.phone ? `<div><i class="fa-solid fa-phone w-4 text-slate-400"></i> <a href="tel:${esc(r.phone)}" class="text-blue-700 font-semibold">${esc(r.phone)}</a></div>` : ''}
+          </div>
+        </div>
+      `).join('') || `<div class="bg-white rounded-2xl p-8 text-center text-xs text-slate-400">Chưa có hồ sơ ${esc(state.residencySubTab)}.</div>`;
+    }
+
+    window.openResidencyModal = (id = null) => {
+      const item = id ? state.residency.find(x => x.id === id) : { type: state.residencySubTab };
+      openFormModal(id ? 'Cập nhật hồ sơ cư trú' : 'Đăng ký cư trú mới', `
+        <form onsubmit="submitResidency(event,'${id||''}')" class="space-y-3 text-sm">
+          <div><label class="text-xs font-bold text-slate-600">Loại đăng ký *</label>
+            <select name="type" class="w-full mt-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl">
+              ${['Thường trú','Tạm trú','Lưu trú','Khác'].map(t => `<option value="${t}" ${item?.type === t ? 'selected' : ''}>Đăng ký ${t.toLowerCase()}</option>`).join('')}
+            </select>
+          </div>
+          <div><label class="text-xs font-bold text-slate-600">Họ và tên *</label><input name="fullName" required value="${esc(item?.fullName||'')}" class="w-full mt-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl"></div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div><label class="text-xs font-bold text-slate-600">Ngày tháng năm sinh</label><input name="dob" type="date" value="${esc(item?.dob||'')}" class="w-full mt-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl"></div>
+            <div><label class="text-xs font-bold text-slate-600">Số căn cước (CCCD) *</label><input name="cccd" required value="${esc(item?.cccd||'')}" class="w-full mt-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl"></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div><label class="text-xs font-bold text-slate-600">Ngày ĐK thường trú</label><input name="regDate" type="date" value="${esc(item?.regDate || new Date().toISOString().slice(0,10))}" class="w-full mt-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl"></div>
+            <div><label class="text-xs font-bold text-slate-600">Số điện thoại</label><input name="phone" type="tel" value="${esc(item?.phone||'')}" class="w-full mt-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl"></div>
+          </div>
+          <div><label class="text-xs font-bold text-slate-600">Nơi ở hiện tại *</label><input name="address" required value="${esc(item?.address||'')}" class="w-full mt-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl"></div>
+          <div><label class="text-xs font-bold text-slate-600">Thời gian đăng ký & thời hạn sinh sống</label><input name="duration" value="${esc(item?.duration||'')}" placeholder="VD: 01/2026 - 01/2027 hoặc Lâu dài" class="w-full mt-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl"></div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-blue-800 hover:bg-blue-700 text-white font-bold">Lưu hồ sơ cư trú</button>
+        </form>
+      `);
+    };
+    window.submitResidency = async (e, id) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      await saveRecord('residency', data, id || null);
+      state.residencySubTab = data.type;
+      setResidencySubTab(data.type);
+      closeFormModal();
+      showToast('Đã lưu hồ sơ cư trú.');
+    };
+
+    // -------------------- SUBJECTS MODULE --------------------
+    function renderSubjects() {
+      const q = (document.getElementById('subj-search')?.value || '').toLowerCase();
+      const cat = document.getElementById('subj-category-filter')?.value || '';
+      const filtered = state.subjects.filter(s =>
+        (!cat || s.category === cat) &&
+        [s.fullName, s.permanentAddress, s.phone, s.category].join(' ').toLowerCase().includes(q)
+      );
+      document.getElementById('subjects-list').innerHTML = filtered.map(s => `
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700">${esc(s.category)}</span>
+              <h4 class="font-bold text-sm text-slate-900 mt-1">${esc(s.fullName)}</h4>
+              <div class="text-[11px] text-slate-500">Ngày sinh: ${esc(s.dob)}</div>
+            </div>
+            <div class="flex gap-1 shrink-0">
+              <button onclick="openSubjectModal('${s.id}')" class="p-2 rounded-lg text-blue-700 hover:bg-blue-50"><i class="fa-solid fa-pen-to-square text-xs"></i></button>
+              <button onclick="confirmDelete('subjects','${s.id}','${esc(s.fullName)}')" class="p-2 rounded-lg text-rose-600 hover:bg-rose-50"><i class="fa-solid fa-trash-can text-xs"></i></button>
+            </div>
+          </div>
+          <div class="mt-2.5 space-y-1 text-xs text-slate-600">
+            <div><i class="fa-solid fa-house w-4 text-slate-400"></i> Thường trú: ${esc(s.permanentAddress)}</div>
+            ${s.phone ? `<div><i class="fa-solid fa-phone w-4 text-slate-400"></i> <a href="tel:${esc(s.phone)}" class="text-blue-700 font-semibold">${esc(s.phone)}</a></div>` : ''}
+          </div>
+        </div>
+      `).join('') || '<div class="bg-white rounded-2xl p-8 text-center text-xs text-slate-400">Chưa có hồ sơ đối tượng nào.</div>';
+    }
+
+    window.openSubjectModal = (id = null) => {
+      const item = id ? state.subjects.find(x => x.id === id) : {};
+      openFormModal(id ? 'Cập nhật đối tượng' : 'Thêm đối tượng quản lý', `
+        <form onsubmit="submitSubject(event,'${id||''}')" class="space-y-3 text-sm">
+          <div><label class="text-xs font-bold text-slate-600">Họ và tên *</label><input name="fullName" required value="${esc(item?.fullName||'')}" class="w-full mt-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl"></div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div><label class="text-xs font-bold text-slate-600">Ngày tháng năm sinh</label><input name="dob" type="date" value="${esc(item?.dob||'')}" class="w-full mt-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl"></div>
+            <div><label class="text-xs font-bold text-slate-600">Số điện thoại</label><input name="phone" type="tel" value="${esc(item?.phone||'')}" class="w-full mt-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl"></div>
+          </div>
+          <div><label class="text-xs font-bold text-slate-600">Nơi đăng ký thường trú *</label><input name="permanentAddress" required value="${esc(item?.permanentAddress||'')}" class="w-full mt-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl"></div>
+          <div><label class="text-xs font-bold text-slate-600">Diện quản lý *</label>
+            <select name="category" class="w-full mt-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl">
+              ${['Tạm giam / tạm giữ','Cải tạo không giam giữ','Án treo','Đối tượng cần chú ý','Khác'].map(c => `<option value="${c}" ${item?.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+            </select>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-blue-800 hover:bg-blue-700 text-white font-bold">Lưu đối tượng</button>
+        </form>
+      `);
+    };
+    window.submitSubject = async (e, id) => {
+      e.preventDefault();
+      await saveRecord('subjects', Object.fromEntries(new FormData(e.target).entries()), id || null);
+      closeFormModal();
+      showToast('Đã lưu hồ sơ đối tượng.');
+    };
+
+    // -------------------- EXCEL & WORD EXPORTS --------------------
+    function getSheetData(mod) {
+      if (mod === 'incidents') return state.incidents.map((i, idx) => ({ 'STT': idx+1, 'Ngày tháng': i.date, 'Tên vụ việc': i.title, 'Nơi xảy ra': i.location, 'Người báo': i.reporter, 'SĐT': i.phone, 'Phương pháp giải quyết': i.resolution, 'Trạng thái': i.status }));
+      if (mod === 'patrols') return state.patrols.map((p, idx) => ({ 'STT': idx+1, 'Tên ca tuần tra': p.name, 'Ngày tuần tra': p.date, 'Danh sách thành viên': (p.members||[]).join(', ') }));
+      if (mod === 'residency') return state.residency.map((r, idx) => ({ 'STT': idx+1, 'Loại': r.type, 'Họ và tên': r.fullName, 'Ngày sinh': r.dob, 'Số CCCD': r.cccd, 'Ngày ĐK': r.regDate, 'Nơi ở hiện tại': r.address, 'Thời hạn': r.duration, 'SĐT': r.phone }));
+      if (mod === 'subjects') return state.subjects.map((s, idx) => ({ 'STT': idx+1, 'Họ và tên': s.fullName, 'Ngày sinh': s.dob, 'Nơi ĐK thường trú': s.permanentAddress, 'SĐT': s.phone, 'Diện quản lý': s.category }));
+      return [];
+    }
+
+    window.exportModuleExcel = (mod) => {
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(getSheetData(mod));
+      XLSX.utils.book_append_sheet(wb, ws, mod.toUpperCase());
+      XLSX.writeFile(wb, `QLANTT_${mod}_${new Date().toISOString().slice(0,10)}.xlsx`);
+      showToast('Đã xuất file Excel!');
+    };
+
+    window.exportAllExcel = () => {
+      const wb = XLSX.utils.book_new();
+      [['Vu_Viec','incidents'],['Tuan_Tra','patrols'],['Cu_Tru','residency'],['Doi_Tuong','subjects']].forEach(([label, key]) => {
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(getSheetData(key)), label);
+      });
+      XLSX.writeFile(wb, `QLANTT_BaoCaoTongHop_${new Date().toISOString().slice(0,10)}.xlsx`);
+      showToast('Đã xuất báo cáo tổng hợp Excel!');
+    };
+
+    function buildWordTable(title, rows) {
+      if (!rows.length) return `<h3>${title}</h3><p><i>Không có dữ liệu.</i></p>`;
+      const headers = Object.keys(rows[0]);
+      return `<h3>${title} (Tổng: ${rows.length})</h3>
+        <table border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;width:100%;font-size:12px;">
+          <thead><tr style="background:#1e3a8a;color:#fff;">${headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+          <tbody>${rows.map(r => `<tr>${headers.map(h => `<td>${esc(r[h]??'')}</td>`).join('')}</tr>`).join('')}</tbody>
+        </table><br/>`;
+    }
+
+    function downloadWordDoc(filename, title, bodyHtml) {
+      const today = new Date().toLocaleDateString('vi-VN');
+      const html = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="font-family:'Times New Roman',serif;">
+        <div style="text-align:center;margin-bottom:20px;">
+          <div style="font-weight:bold;text-transform:uppercase;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+          <div style="font-weight:bold;">Độc lập - Tự do - Hạnh phúc</div>
+          <hr style="width:150px;margin:6px auto;"/>
+          <h2 style="margin:12px 0 4px 0;text-transform:uppercase;">${esc(title)}</h2>
+          <div style="font-style:italic;font-size:13px;">Ngày lập báo cáo: ${today} • Người lập: ${esc(state.currentUser?.name||'')}</div>
+        </div>
+        ${bodyHtml}
+      </body></html>`;
+      const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+      showToast('Đã xuất báo cáo Word!');
+    }
+
+    window.exportModuleWord = (mod) => {
+      const titles = { incidents:'Báo cáo công việc & vụ việc', patrols:'Báo cáo tuần tra & thành viên', residency:'Báo cáo quản lý cư trú', subjects:'Báo cáo đối tượng quản lý' };
+      downloadWordDoc(`QLANTT_${mod}_${new Date().toISOString().slice(0,10)}.doc`, titles[mod], buildWordTable(titles[mod], getSheetData(mod)));
+    };
+
+    window.exportAllWord = () => {
+      const body = buildWordTable('I. Công việc & Vụ việc', getSheetData('incidents'))
+        + buildWordTable('II. Tuần tra & Thành viên', getSheetData('patrols'))
+        + buildWordTable('III. Quản lý Cư trú', getSheetData('residency'))
+        + buildWordTable('IV. Quản lý Đối tượng', getSheetData('subjects'));
+      downloadWordDoc(`QLANTT_BaoCaoTongHop_${new Date().toISOString().slice(0,10)}.doc`, 'BÁO CÁO TỔNG HỢP AN NINH TRẬT TỰ (QLANTT)', body);
+    };
+
+    // Start app
+    window.addEventListener('load', () => {
+      initFirebase();
+    });
+  </script>
+</body>
+</html>
